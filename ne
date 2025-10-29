@@ -1,7 +1,18 @@
+#!/bin/bash
 
-blackduck-c-cpp -bc "make" -d "." -s false -v true -proj "MyCppProject" -vers "1.0" -bd "https://your-blackduck-server.com" -a "your-api-token-here" -i false
+# Usage: ./flag-zero-jars.sh [directory]
+# Defaults to current directory.
 
+DIR="${1:-.}"
+echo "Scanning for .jar files with 0 classes in $DIR..."
 
-
-detect.sh --blackduck.url=<your-hub-url> --blackduck.api.token=<your-token> --detect.project.name=<project> --detect.project.version.name=<version>
-
+find "$DIR" -name "*.jar" -type f -exec sh -c '
+  count=$(jar tf "$1" 2>/dev/null | grep -c "\.class$" || echo "0")
+  if [[ "$count" == "0" ]]; then
+    size=$(stat -f%z "$1" 2>/dev/null || echo "unknown")
+    echo "ZERO-CLASSES: $1 (size: $size bytes)"
+    echo "  ZIP Test:"
+    unzip -t "$1" 2>&1 | sed "s/^/  /" || echo "  ZIP Test: FAILED (corrupted?)"
+    echo "---"
+  fi
+' sh {} + | head -20  # Limit to first 20 zeros if many
