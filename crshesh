@@ -1,0 +1,20 @@
+#!/bin/bash
+# save as scan_classfiles.sh, make executable: chmod +x scan_classfiles.sh
+# Usage: ./scan_classfiles.sh /path/to/scan
+
+SCAN_DIR="$1"
+if [ -z "$SCAN_DIR" ]; then
+  echo "Usage: $0 <directory-to-scan>"
+  exit 1
+fi
+
+echo "Scanning for malformed .class files in $SCAN_DIR..."
+find "$SCAN_DIR" -name "*.class" -type f | while read -r classfile; do
+  echo "Checking $classfile..."
+  if ! javap -v "$classfile" >/dev/null 2>&1; then
+    echo "!!! BAD FILE: $classfile (javap failed)"
+    # Optional: dump partial output for diagnosis
+    javap -v "$classfile" 2>&1 | head -20
+  fi
+done
+echo "Scan complete."
